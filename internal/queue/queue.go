@@ -5,13 +5,20 @@ import (
 	"contentmod/internal/store"
 )
 
-// Enqueue adds an item to the review queue as pending.
-func Enqueue(state *store.State, itemID string, priority int) {
+// Enqueue adds an item to the review queue as pending. It refuses terminal
+// items: once an item has been finalized it must never re-enter the human
+// queue, or a finalized-but-archived item could be reviewed again. The
+// boolean reports whether the task was actually enqueued.
+func Enqueue(state *store.State, itemID string, priority int) bool {
+	if item, ok := state.Item(itemID); ok && store.IsTerminal(item.Status) {
+		return false
+	}
 	state.PutTask(&store.QueueTask{
 		ItemID:   itemID,
 		Priority: PriorityFor(priority, false),
 		State:    "pending",
 	})
+	return true
 }
 
 // Dequeue returns the highest priority pending task.

@@ -16,6 +16,19 @@ const (
 	StatusFinal       = "final"
 )
 
+// IsTerminal reports whether a review status is terminal: once an item
+// reaches it, the review is over and the item must not be re-queued or
+// re-opened (except through the dedicated appeal path). The queue, recovery
+// and verdict layers all consult this single definition so a terminal item
+// can never be revived by an enqueue or a recycle sweep.
+func IsTerminal(status string) bool {
+	switch status {
+	case StatusApproved, StatusRejected, StatusFinal:
+		return true
+	}
+	return false
+}
+
 // Item is one UGC content unit under review.
 type Item struct {
 	ID          string `json:"id"`
