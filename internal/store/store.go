@@ -34,11 +34,16 @@ func NewState(dir string) *State {
 	}
 }
 
+// PutItem persists the item to disk before registering it in memory, so a
+// storage failure leaves no stale or half-committed record behind.
 func (s *State) PutItem(item *Item) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if err := SaveJSON(s.itemPath(item.ID), item); err != nil {
+		return err
+	}
 	s.items[item.ID] = item
-	return SaveJSON(s.itemPath(item.ID), item)
+	return nil
 }
 
 func (s *State) Item(id string) (*Item, bool) {
