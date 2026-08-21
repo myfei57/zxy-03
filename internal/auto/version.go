@@ -2,15 +2,15 @@ package auto
 
 import "contentmod/internal/store"
 
-var effectiveVersion int64
-
-// VersionBook reads the rule version used by evaluations.
+// VersionBook resolves the rule version used by evaluations. It always
+// reflects the currently effective rule, so content is judged against the
+// rule in force at evaluation time rather than a snapshot taken at process
+// start. This keeps newly published rules (with new thresholds) applied to
+// new content immediately.
 type VersionBook struct{}
 
 // Read returns the effective rule version.
 func (VersionBook) Read(state *store.State) int64 {
-	if effectiveVersion == 0 {
-		effectiveVersion = CurrentVersion(state)
-	}
-	return effectiveVersion
+	return CurrentVersion(state)
 }
+
