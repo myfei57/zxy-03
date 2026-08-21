@@ -14,12 +14,20 @@ var ErrUnknownItem = errors.New("unknown item")
 // ErrNotReviewable is returned when an item is not in a reviewable state.
 var ErrNotReviewable = errors.New("item is not reviewable")
 
-// Final writes the terminal verdict: the blacklist is consulted before the
-// approve state, and metrics update only after the state is durable.
+// Final writes the terminal verdict. The blacklist is consulted before the
+// approve state is written: a blacklisted publisher is rejected outright so the
+// blocked content never reaches the approved state, and metrics update only
+// after the state is durable.
 func Final(state *store.State, itemID string, approve bool, reason string) error {
 	item, ok := state.Item(itemID)
 	if !ok {
 		return ErrUnknownItem
+	}
+	// Blacklist gate must run before any approved state is durable, otherwise a
+	// blocked publisher's content is already approved when the hit is detected.
+	if approve && blacklist.Check(state, item.Publisher) {
+		approve = false
+		reason = "blacklisted"
 	}
 	if approve {
 		item.Status = store.StatusApproved
@@ -31,9 +39,6 @@ func Final(state *store.State, itemID string, approve bool, reason string) error
 	}
 	if err := state.PutItem(item); err != nil {
 		return fmt.Errorf("persist final verdict: %w", err)
-	}
-	if approve && blacklist.Check(state, item.Publisher) {
-		return errors.New("publisher is blacklisted")
 	}
 	metrics := state.Metrics()
 	if approve {
