@@ -26,6 +26,14 @@ type Item struct {
 	RuleVersion int64  `json:"rule_version"`
 	CreatedAt   string `json:"created_at"`
 	FinalAt     string `json:"final_at,omitempty"`
+
+	// Original* snapshots the terminal verdict that an appeal opened from.
+	// They are set once, the first time an appeal starts, so the original
+	// final review record is never lost when the appeal resolves into a new
+	// StatusFinal outcome.
+	OriginalStatus  string `json:"original_status,omitempty"`
+	OriginalReason  string `json:"original_reason,omitempty"`
+	OriginalFinalAt string `json:"original_final_at,omitempty"`
 }
 
 // Rule is one automatic review rule with an effective version.

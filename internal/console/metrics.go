@@ -14,14 +14,33 @@ func PendingCount(state *store.State) int {
 	return len(state.ItemsByStatus(store.StatusHumanReview))
 }
 
-// ApprovedCount returns approved items.
+// ApprovedCount returns approved items. An appeal that approves resolves onto
+// StatusFinal with no reason and counts as approved; an appeal that rejects
+// (StatusFinal with a reason) does not.
 func ApprovedCount(state *store.State) int {
-	return len(state.ItemsByStatus(store.StatusApproved)) + len(state.ItemsByStatus(store.StatusFinal))
+	count := len(state.ItemsByStatus(store.StatusApproved))
+	for _, item := range state.ItemsByStatus(store.StatusFinal) {
+		if item.Reason == "" {
+			count++
+		}
+	}
+	return count
 }
 
-// RejectedCount returns rejected items.
+// RejectedCount returns rejected items, including appeals that rejected.
 func RejectedCount(state *store.State) int {
-	return len(state.ItemsByStatus(store.StatusRejected))
+	count := len(state.ItemsByStatus(store.StatusRejected))
+	for _, item := range state.ItemsByStatus(store.StatusFinal) {
+		if item.Reason != "" {
+			count++
+		}
+	}
+	return count
+}
+
+// AppealedCount returns items whose verdict is an appeal outcome.
+func AppealedCount(state *store.State) int {
+	return len(state.ItemsByStatus(store.StatusFinal))
 }
 
 // EscalatedCount returns escalated review tasks.
