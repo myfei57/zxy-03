@@ -2,13 +2,11 @@ package verdict
 
 import "contentmod/internal/store"
 
-// IsTerminal reports whether a review state can no longer change.
+// IsTerminal reports whether a review state can no longer change. It delegates
+// to the single store-level definition so the queue, recovery and verdict
+// layers can never disagree about which statuses are terminal.
 func IsTerminal(status string) bool {
-	switch status {
-	case store.StatusApproved, store.StatusRejected, store.StatusFinal:
-		return true
-	}
-	return false
+	return store.IsTerminal(status)
 }
 
 // CanTransition is the review state machine table.

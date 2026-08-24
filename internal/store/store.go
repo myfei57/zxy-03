@@ -82,6 +82,15 @@ func (s *State) PutTask(task *QueueTask) {
 	s.tasks[task.ItemID] = task
 }
 
+// DeleteTask removes a task from the queue. It is used to retire the orphaned
+// task of an item that reached a terminal review state, so a later recycle
+// sweep cannot find it and revive the item.
+func (s *State) DeleteTask(itemID string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	delete(s.tasks, itemID)
+}
+
 func (s *State) Task(itemID string) (*QueueTask, bool) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()

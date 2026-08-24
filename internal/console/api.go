@@ -149,7 +149,10 @@ func (a *API) reviewsOverdue(w http.ResponseWriter, r *http.Request) {
 
 func (a *API) enqueueReview(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
-	queue.Enqueue(a.state, id, queue.BasePriority)
+	if !queue.Enqueue(a.state, id, queue.BasePriority) {
+		writeJSONStatus(w, http.StatusConflict, map[string]string{"item_id": id, "error": "item is terminal and cannot be re-queued"})
+		return
+	}
 	writeJSON(w, map[string]string{"item_id": id, "status": "enqueued"})
 }
 
