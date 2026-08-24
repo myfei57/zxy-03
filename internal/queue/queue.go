@@ -14,11 +14,13 @@ func Enqueue(state *store.State, itemID string, priority int) {
 	})
 }
 
-// Dequeue returns the highest priority pending task.
+// Dequeue returns the highest priority pending task. Escalated tasks carry a
+// bumped priority, so they are considered here and selected ahead of ordinary
+// pending tasks rather than skipped.
 func Dequeue(state *store.State) (*store.QueueTask, bool) {
 	var best *store.QueueTask
 	for _, task := range state.Tasks() {
-		if task.State != "pending" || task.Escalated {
+		if task.State != "pending" {
 			continue
 		}
 		if best == nil || task.Priority > best.Priority {
