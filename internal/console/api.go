@@ -129,6 +129,13 @@ func (a *API) itemDetail(w http.ResponseWriter, r *http.Request) {
 		"item":        item,
 		"finalReason": verdict.FinalReason(a.state, id),
 	}
+	if status, reason, finalAt, ok := verdict.OriginalVerdict(a.state, id); ok {
+		response["originalVerdict"] = map[string]string{
+			"status":   status,
+			"reason":   reason,
+			"final_at": finalAt,
+		}
+	}
 	if task, ok := a.state.TaskForItem(id); ok {
 		response["task"] = task
 	}
@@ -305,6 +312,7 @@ func (a *API) overview(w http.ResponseWriter, _ *http.Request) {
 		"pending":   PendingCount(a.state),
 		"approved":  ApprovedCount(a.state),
 		"rejected":  RejectedCount(a.state),
+		"appealed":  AppealedCount(a.state),
 		"escalated": EscalatedCount(a.state),
 		"blacklist": BlacklistCount(a.state),
 		"auto":      auto.BuildReport(a.state),
